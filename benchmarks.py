@@ -21,6 +21,7 @@ All formulas assume r = 0.
 
 import torch, math
 from market.pricing import bs_delta, bs_gamma, heston_greeks, HestonParams
+from liabilities import EuropeanCall
 
 
 # ---------------------------------------------------------------------------
@@ -97,7 +98,7 @@ def heston_complete_policy(K, params=None):
 # Evaluation
 # ---------------------------------------------------------------------------
 
-def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True):
+def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True, liability=None):
     """Terminal P&L of a short European call hedged with `policy` (r = 0).
 
         PnL = p0 - (S_T - K)^+ + sum_k delta_k (S_{k+1} - S_k) - transaction costs
@@ -125,6 +126,10 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True):
     """
     if S.dim() == 2:
         S = S.unsqueeze(-1)
+    
+    if liability is None:
+        liability = EuropeanCall(K)
+    alive = liability.alive(S)                       # (B, n)
 
     _, n_plus_1, d = S.shape
 
@@ -144,9 +149,10 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True):
             delta = policy(S[:, k, 0], tau_k, dp_in, V[:, k]).unsqueeze(-1)
         else:
             delta = policy(S[:, k, 0], tau_k, delta_prev, V[:, k])
-
-        pnl = pnl + (delta * (S[:, k+1, :] - S[:, k, :])).sum(-1) \
-            - c * (S[:, k, :] * (delta - delta_prev).abs()).sum(-1)
+        delta = delta * alive[:, k].unsqueeze(-1)    # positions drop to 0 once the liability ends
+        # pnl = pnl + (delta * (S[:, k+1, :] - S[:, k, :])).sum(-1) \
+        #     - c * (S[:, k, :] * (delta - delta_prev).abs()).sum(-1)
+        pnl = pnl - liability.payoff(S)
         delta_prev = delta
 
     # at maturity: liquidate the hedge (cost) and pay the call payoff
@@ -156,7 +162,7 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True):
     if liquidate:
         pnl = pnl - (c * S[:, -1, :] * delta_prev.abs()).sum(-1)
     pnl = pnl - (S[:, -1, 0] - K).clamp(min=0)
-    return pnl + p0
+    return pnl + p
 
 
 def summarize(pnl, alpha=0.95):
