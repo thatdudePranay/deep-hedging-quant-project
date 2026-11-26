@@ -12,19 +12,19 @@ empirical_cvar : plain CVaR for reporting results (no gradients)
 import torch 
 import torch.nn as nn
 
-def terminal_PnL(s, deltas, payoff, eps):
-    # this is the trading gains: position * price change, summed over dates and instruments
-    price_change = s[:, 1:] - s[:, :-1]                       # (B, n, d)
-    gains = (deltas * price_change).sum(dim=(1, 2))           # (B,)
+# def terminal_PnL(s, deltas, payoff, eps):
+#     # this is the trading gains: position * price change, summed over dates and instruments
+#     price_change = s[:, 1:] - s[:, :-1]                       # (B, n, d)
+#     gains = (deltas * price_change).sum(dim=(1, 2))           # (B,)
  
-    # trading costs: size of each trade = change in position
-    zeros = torch.zeros_like(deltas[:, :1])                   # delta_{-1} = 0
-    prev = torch.cat([zeros, deltas[:, :-1]], dim=1)          # (B, n, d) yesterday's position
-    trade = deltas - prev
-    eps = torch.as_tensor(eps, dtype=s.dtype, device=s.device)
-    cost = (eps * trade.abs() * s[:, :-1]).sum(dim=(1, 2))    # (B,)
+#     # trading costs: size of each trade = change in position
+#     zeros = torch.zeros_like(deltas[:, :1])                   # delta_{-1} = 0
+#     prev = torch.cat([zeros, deltas[:, :-1]], dim=1)          # (B, n, d) yesterday's position
+#     trade = deltas - prev
+#     eps = torch.as_tensor(eps, dtype=s.dtype, device=s.device)
+#     cost = (eps * trade.abs() * s[:, :-1]).sum(dim=(1, 2))    # (B,)
  
-    return -payoff + gains - cost
+#     return -payoff + gains - cost
 
 
 

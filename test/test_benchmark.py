@@ -43,3 +43,11 @@ def test_bs_stovol_on_gbm():
     bs_pnl = bm.hedge_pnl(S, bm.bs_delta_policy(100, 0.2), 100, T)
     bs_stovol_pnl = bm.hedge_pnl(S, bm.bs_delta_stovol_policy(100), 100, T, V = V)
     assert torch.allclose(bs_pnl, bs_stovol_pnl, atol = 1e-4)
+
+def test_liquidation_flag():
+    S = simulate_gbm(100)["S"][:, :, 0]
+    T, c = 30 / 365, 0.01
+    pol = bm.constant_policy(0.5)
+    a = bm.hedge_pnl(S, pol, 100, T, c=c)
+    b = bm.hedge_pnl(S, pol, 100, T, c=c, liquidate=False)
+    assert torch.allclose(b - a, c * S[:, -1] * 0.5, atol=1e-5)

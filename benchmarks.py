@@ -97,7 +97,7 @@ def heston_complete_policy(K, params=None):
 # Evaluation
 # ---------------------------------------------------------------------------
 
-def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None):
+def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True):
     """Terminal P&L of a short European call hedged with `policy` (r = 0).
 
         PnL = p0 - (S_T - K)^+ + sum_k delta_k (S_{k+1} - S_k) - transaction costs
@@ -150,7 +150,12 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None):
         delta_prev = delta
 
     # at maturity: liquidate the hedge (cost) and pay the call payoff
-    pnl = pnl - (c * S[:, -1, :] * delta_prev.abs()).sum(-1) - (S[:, -1, 0] - K).clamp(min=0)
+    # pnl = pnl - (c * S[:, -1, :] * delta_prev.abs()).sum(-1) - (S[:, -1, 0] - K).clamp(min=0)
+    # return pnl + p0
+
+    if liquidate:
+        pnl = pnl - (c * S[:, -1, :] * delta_prev.abs()).sum(-1)
+    pnl = pnl - (S[:, -1, 0] - K).clamp(min=0)
     return pnl + p0
 
 
