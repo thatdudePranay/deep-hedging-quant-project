@@ -16,7 +16,7 @@ class Policy(nn.Module):
 
     Example: Policy(3, 1) has 4481 trainable parameters.
     """
-    def __init__(self, d_in, m_out, hidden = (64, 64), activiation = nn.ReLU):
+    def __init__(self, d_in, m_out, hidden = (64, 64), activation = nn.ReLU):
         ## hidden: depth and width of the NN
         super().__init__()
         layers = []
@@ -25,7 +25,7 @@ class Policy(nn.Module):
         ## building NN
         for h in hidden:
             layers.append(nn.Linear(prev, h))
-            layers.append(activiation())
+            layers.append(activation())
             prev = h
         layers.append(nn.Linear(prev, m_out))
 

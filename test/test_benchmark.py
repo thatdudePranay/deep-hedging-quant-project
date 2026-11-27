@@ -1,6 +1,7 @@
 import torch
 import benchmarks as bm
 from market.simulators import simulate_gbm
+from liabilities import EuropeanCall
 
 def test_constant_policy_matches_closed_form():
     torch.manual_seed(0)
@@ -51,3 +52,19 @@ def test_liquidation_flag():
     a = bm.hedge_pnl(S, pol, 100, T, c=c)
     b = bm.hedge_pnl(S, pol, 100, T, c=c, liquidate=False)
     assert torch.allclose(b - a, c * S[:, -1] * 0.5, atol=1e-5)
+
+
+def test_dead_liability_gives_zero_pnl():
+    class Dead:
+        def payoff(self, S): return torch.zeros(S.shape[0])
+        def alive(self, S):  return torch.zeros(S.shape[0], S.shape[1] - 1, dtype=torch.bool)
+    S = simulate_gbm(200)["S"][:, :, 0]
+    pnl = bm.hedge_pnl(S, bm.bs_delta_policy(100, 0.2), 100, 30 / 365, c=0.01, liability=Dead())
+    assert torch.allclose(pnl, torch.zeros_like(pnl))
+
+def test_explicit_european_matches_default():
+    S = simulate_gbm(200)["S"][:, :, 0]
+    pol = bm.bs_delta_policy(100, 0.2)
+    a = bm.hedge_pnl(S, pol, 100, 30 / 365, c=0.001)
+    b = bm.hedge_pnl(S, pol, 100, 30 / 365, c=0.001, liability=EuropeanCall(100))
+    assert torch.equal(a, b)

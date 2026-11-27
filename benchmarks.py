@@ -150,9 +150,8 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True, liability=
         else:
             delta = policy(S[:, k, 0], tau_k, delta_prev, V[:, k])
         delta = delta * alive[:, k].unsqueeze(-1)    # positions drop to 0 once the liability ends
-        # pnl = pnl + (delta * (S[:, k+1, :] - S[:, k, :])).sum(-1) \
-        #     - c * (S[:, k, :] * (delta - delta_prev).abs()).sum(-1)
-        pnl = pnl - liability.payoff(S)
+        pnl = pnl + (delta * (S[:, k+1, :] - S[:, k, :])).sum(-1) \
+            - c * (S[:, k, :] * (delta - delta_prev).abs()).sum(-1)
         delta_prev = delta
 
     # at maturity: liquidate the hedge (cost) and pay the call payoff
@@ -161,8 +160,8 @@ def hedge_pnl(S, policy, K, T, c=0.0, p0=0.0, V=None, liquidate=True, liability=
 
     if liquidate:
         pnl = pnl - (c * S[:, -1, :] * delta_prev.abs()).sum(-1)
-    pnl = pnl - (S[:, -1, 0] - K).clamp(min=0)
-    return pnl + p
+    pnl = pnl - liability.payoff(S)
+    return pnl + p0
 
 
 def summarize(pnl, alpha=0.95):
