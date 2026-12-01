@@ -5,3 +5,9 @@ pytest
 seaborn
 pandas
 scipy
+streamlit
+plotly
+pandas
+numpy
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
